@@ -72,6 +72,50 @@
             gap: 6px;
         }
 
+        /* Nowe liczniki i paski postępu */
+        .progress-section {
+            background-color: rgba(0, 0, 0, 0.15);
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .progress-container {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .progress-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .progress-bar-bg {
+            background-color: var(--input-bg);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 4px;
+            transition: width 0.4s ease-out;
+        }
+
+        .fill-target1 { background: linear-gradient(90deg, #3b82f6, #2a9d8f); }
+        .fill-target2 { background: linear-gradient(90deg, #2a9d8f, #ffb703); }
+
         .setting-group {
             margin-bottom: 20px;
             position: relative;
@@ -386,6 +430,27 @@
         </div>
     </div>
 
+    <div class="progress-section">
+        <div class="progress-container">
+            <div class="progress-labels">
+                <span>Cel Mały</span>
+                <span id="target1Label">50 / 500</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div id="target1Bar" class="progress-bar-fill fill-target1"></div>
+            </div>
+        </div>
+        <div class="progress-container">
+            <div class="progress-labels">
+                <span>Cel Główny</span>
+                <span id="target2Label">50 / 5000</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div id="target2Bar" class="progress-bar-fill fill-target2"></div>
+            </div>
+        </div>
+    </div>
+
     <div class="setting-group">
         <label>Mines</label>
         <div class="mines-input-container">
@@ -456,8 +521,35 @@
     const gridRange = document.getElementById('gridRange');
     const sliderScale = document.getElementById('sliderScale');
 
+    // Elementy nowych liczników
+    const target1Label = document.getElementById('target1Label');
+    const target1Bar = document.getElementById('target1Bar');
+    const target2Label = document.getElementById('target2Label');
+    const target2Bar = document.getElementById('target2Bar');
+
     renderScale();
     drawGrid();
+    updateProgressDisplays(); // Pierwsze załadowanie pasków
+
+    // Funkcja aktualizująca liczniki i paski postępu
+    function updateProgressDisplays() {
+        // Licznik 1: Cel 500
+        target1Label.innerText = `${balance} / 500`;
+        let pct1 = Math.min((balance / 500) * 100, 100);
+        target1Bar.style.width = `${pct1}%`;
+
+        // Licznik 2: Cel 5000
+        target2Label.innerText = `${balance} / 5000`;
+        let pct2 = Math.min((balance / 5000) * 100, 100);
+        target2Bar.style.width = `${pct2}%`;
+    }
+
+    // Pomocniczy wrapper do aktualizacji salda w jednym miejscu
+    function setBalance(value) {
+        balance = value;
+        balanceDisplay.innerText = balance;
+        updateProgressDisplays();
+    }
 
     function renderScale() {
         sliderScale.innerHTML = '';
@@ -572,9 +664,8 @@
             return;
         }
 
-        balance -= bet;
+        setBalance(balance - bet);
         currentBet = bet;
-        balanceDisplay.innerText = balance;
 
         revealedCount = 0;
         currentMultiplier = 1.0;
@@ -648,8 +739,7 @@
     }
 
     function confirmNormalCashout() {
-        balance += pendingWinAmount;
-        balanceDisplay.innerText = balance;
+        setBalance(balance + pendingWinAmount);
         statusMsg.innerText = `Wypłacono bezpiecznie B ${pendingWinAmount} (x${currentMultiplier})`;
         statusMsg.style.color = "#2a9d8f";
         gambleContainer.style.display = "none";
@@ -662,8 +752,7 @@
 
         if (isSuccessful) {
             let doubleWin = pendingWinAmount * 2;
-            balance += doubleWin;
-            balanceDisplay.innerText = balance;
+            setBalance(balance + doubleWin);
             statusMsg.innerText = `💥 SUKCES! Podwoiłeś wygraną i zdobywasz B ${doubleWin}!`;
             statusMsg.style.color = "var(--accent-gold)";
             gameOver(true, false, doubleWin);
@@ -714,9 +803,8 @@
     }
 
     function resetGameBalance() {
-        balance = 50;
-        balanceDisplay.innerText = balance;
-        statusMsg.innerText = "Konto doładowane! Możecz grać dalej.";
+        setBalance(50);
+        statusMsg.innerText = "Konto doładowane! Możesz grać dalej.";
         statusMsg.style.color = "#ffffff";
         
         resetBtn.style.display = "none";
